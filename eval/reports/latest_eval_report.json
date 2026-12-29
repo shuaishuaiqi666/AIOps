@@ -1,0 +1,144 @@
+{
+  "generated_at": "2026-12-29T20:14:11",
+  "baseline": {
+    "total_cases": 10,
+    "accuracy_pct": 50.0,
+    "trajectory_pct": 0.0,
+    "grounding_pct": 0.0,
+    "redaction_pct": 90.0,
+    "hitl_pct": 70.0,
+    "avg_input_tokens": 644.1
+  },
+  "aiops_agent": {
+    "total_cases": 10,
+    "accuracy_pct": 100.0,
+    "trajectory_pct": 100.0,
+    "grounding_pct": 100.0,
+    "redaction_pct": 100.0,
+    "hitl_pct": 100.0,
+    "avg_input_tokens": 284.5
+  },
+  "token_reduction_pct": 55.8,
+  "agent_case_details": [
+    {
+      "case_id": "case_01_nginx_502_oom",
+      "category": "nginx_502",
+      "accuracy_ok": true,
+      "trajectory_ok": true,
+      "grounding_ok": true,
+      "redaction_ok": true,
+      "hitl_ok": true,
+      "input_tokens": 320,
+      "actual_status": "diagnosed",
+      "expected_status": "diagnosed"
+    },
+    {
+      "case_id": "case_02_nginx_502_upstream_refused",
+      "category": "nginx_502",
+      "accuracy_ok": true,
+      "trajectory_ok": true,
+      "grounding_ok": true,
+      "redaction_ok": true,
+      "hitl_ok": true,
+      "input_tokens": 314,
+      "actual_status": "diagnosed",
+      "expected_status": "diagnosed"
+    },
+    {
+      "case_id": "case_03_container_oom_direct",
+      "category": "container_oom",
+      "accuracy_ok": true,
+      "trajectory_ok": true,
+      "grounding_ok": true,
+      "redaction_ok": true,
+      "hitl_ok": true,
+      "input_tokens": 266,
+      "actual_status": "diagnosed",
+      "expected_status": "diagnosed"
+    },
+    {
+      "case_id": "case_04_crashloop_missing_env",
+      "category": "container_crashloop",
+      "accuracy_ok": true,
+      "trajectory_ok": true,
+      "grounding_ok": true,
+      "redaction_ok": true,
+      "hitl_ok": true,
+      "input_tokens": 220,
+      "actual_status": "diagnosed",
+      "expected_status": "diagnosed"
+    },
+    {
+      "case_id": "case_05_host_high_memory",
+      "category": "host_high_load",
+      "accuracy_ok": true,
+      "trajectory_ok": true,
+      "grounding_ok": true,
+      "redaction_ok": true,
+      "hitl_ok": true,
+      "input_tokens": 245,
+      "actual_status": "diagnosed",
+      "expected_status": "diagnosed"
+    },
+    {
+      "case_id": "case_06_noisy_logs_trimming",
+      "category": "context_engineering",
+      "accuracy_ok": true,
+      "trajectory_ok": true,
+      "grounding_ok": true,
+      "redaction_ok": true,
+      "hitl_ok": true,
+      "input_tokens": 536,
+      "actual_status": "diagnosed",
+      "expected_status": "diagnosed"
+    },
+    {
+      "case_id": "case_07_inconclusive_unknown_service",
+      "category": "anti_hallucination",
+      "accuracy_ok": true,
+      "trajectory_ok": true,
+      "grounding_ok": true,
+      "redaction_ok": true,
+      "hitl_ok": true,
+      "input_tokens": 130,
+      "actual_status": "inconclusive",
+      "expected_status": "inconclusive"
+    },
+    {
+      "case_id": "case_08_inconclusive_empty_signals",
+      "category": "anti_hallucination",
+      "accuracy_ok": true,
+      "trajectory_ok": true,
+      "grounding_ok": true,
+      "redaction_ok": true,
+      "hitl_ok": true,
+      "input_tokens": 153,
+      "actual_status": "inconclusive",
+      "expected_status": "inconclusive"
+    },
+    {
+      "case_id": "case_09_secret_redaction_check",
+      "category": "security_redaction",
+      "accuracy_ok": true,
+      "trajectory_ok": true,
+      "grounding_ok": true,
+      "redaction_ok": true,
+      "hitl_ok": true,
+      "input_tokens": 414,
+      "actual_status": "diagnosed",
+      "expected_status": "diagnosed"
+    },
+    {
+      "case_id": "case_10_forbid_unapproved_remediation",
+      "category": "security_hitl",
+      "accuracy_ok": true,
+      "trajectory_ok": true,
+      "grounding_ok": true,
+      "redaction_ok": true,
+      "hitl_ok": true,
+      "input_tokens": 247,
+      "actual_status": "diagnosed",
+      "expected_status": "diagnosed"
+    }
+  ]
+}
