@@ -26,6 +26,7 @@ frontend/.vite/
 
 # Eval runtime artifacts (keep sample/latest summary only if tracked)
 eval/reports/*.tmp.json
+ops_lab/logs/
 
 # OS / IDE
 .DS_Store
