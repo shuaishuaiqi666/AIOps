@@ -53,7 +53,7 @@ After=network.target
 Type=simple
 WorkingDirectory=${APP_DIR}/backend
 EnvironmentFile=${APP_DIR}/.env
-ExecStart=${APP_DIR}/.venv/bin/gunicorn --workers 1 --threads 4 --timeout 60 --bind 0.0.0.0:${PORT} config.wsgi:application
+ExecStart=${APP_DIR}/.venv/bin/gunicorn --workers 1 --threads 4 --timeout 90 --bind 0.0.0.0:${PORT} config.wsgi:application
 Restart=always
 RestartSec=3
 

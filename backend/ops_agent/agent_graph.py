@@ -153,16 +153,15 @@ def _synthesize_with_llm(
         timeout = int(os.environ.get("LLM_TIMEOUT", "50"))
 
         system_prompt = (
-            "你是资深 AIOps SRE 根因分析专家。严格依据已提供的结构化证据输出 JSON，禁止编造未出现的日志、退出码或指标。\n"
+            "你是资深 AIOps SRE 根因分析专家。请保持思考精炼（200字以内），严格依据已提供的结构化证据输出纯 JSON，禁止编造未出现的日志、退出码或指标。\n"
             "规则：\n"
-            "1. 如果证据不足以确定根因，必须将 status 设为 \"inconclusive\" 且 confidence 设为 \"low\"。\n"
-            "2. evidence_refs 必须严格引用输入 evidence 中真实存在的 id（如 [\"E1\",\"E2\"]）。\n"
-            "3. 如果建议高危写操作（如 restart_service），必须写入 proposed_action 且设置 requires_approval=true, risk_level=\"high_risk\"；"
+            "1. 如果证据不足以确定根因，必须将 status 设为 \"inconclusive\" 且 confidence 设为 \"low\"；否则 status 必须严格为 \"diagnosed\"。\n"
+            "2. confidence 必须严格为字符串 \"high\"、\"medium\" 或 \"low\"。\n"
+            "3. evidence_refs 必须严格引用输入 evidence 中真实存在的 id（如 [\"E1\",\"E2\"]）。\n"
+            "4. 如果建议高危写操作（如 restart_service），必须写入 proposed_action 且设置 requires_approval=true, risk_level=\"high_risk\"；"
             "如果是配置/环境变量缺失类故障，proposed_action 应为 null（禁止盲目重启）。\n"
-            "4. 只返回纯 JSON 对象，字段必须包含：\n"
-            "status ('diagnosed'|'inconclusive'), confidence ('high'|'medium'|'low'), "
-            "summary, root_cause, evidence_refs (字符串数组), next_steps (字符串数组), "
-            "proposed_action (对象或 null: {tool, args, risk_level, requires_approval, reason})。"
+            "5. 只返回纯 JSON 对象，字段必须包含：\n"
+            "status, confidence, summary, root_cause, evidence_refs, next_steps, proposed_action。"
         )
         user_payload = {
             "alert": alert,
@@ -185,7 +184,7 @@ def _synthesize_with_llm(
                     {"role": "user", "content": user_text},
                 ],
                 "temperature": temperature,
-                "max_tokens": 2048,
+                "max_tokens": 4096,
             },
             timeout=timeout,
         )
@@ -195,6 +194,15 @@ def _synthesize_with_llm(
         content = str(msg.get("content") or "").strip()
         reasoning = str(msg.get("reasoning_content") or "").strip()
         parsed = _extract_json_object(content)
+
+        # Normalize fields from reasoning models
+        raw_status = str(parsed.get("status", "inconclusive")).lower()
+        parsed["status"] = "inconclusive" if "inconclusive" in raw_status else "diagnosed"
+        raw_conf = parsed.get("confidence", "medium")
+        if isinstance(raw_conf, (int, float)):
+            parsed["confidence"] = "high" if raw_conf >= 0.8 else ("medium" if raw_conf >= 0.5 else "low")
+        else:
+            parsed["confidence"] = str(raw_conf).lower() if str(raw_conf).lower() in ("high", "medium", "low") else "medium"
         if reasoning:
             parsed["reasoning_summary"] = truncate_text(reasoning, 600)
 
