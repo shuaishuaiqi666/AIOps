@@ -1,0 +1,14 @@
+django>=5.1,<6.0
+djangorestframework>=3.15
+django-cors-headers>=4.4
+langgraph>=0.2.50
+langchain-core>=0.3.20
+langchain-openai>=0.2.10
+mcp>=1.2.0
+lancedb>=0.17.0
+pyyaml>=6.0.2
+requests>=2.32.3
+psutil>=6.1.0
+docker>=7.1.0
+python-dotenv>=1.0.1
+gunicorn>=23.0.0

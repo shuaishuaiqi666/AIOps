@@ -1,0 +1,32 @@
+groups:
+  - name: aiops-lab.rules
+    rules:
+      - alert: DemoApiDown
+        expr: up{job="demo-api"} == 0
+        for: 15s
+        labels:
+          severity: critical
+          service: demo-api
+        annotations:
+          summary: "上游服务 demo-api 探测失败 (up == 0)"
+          description: "Prometheus 连续 15 秒无法抓取 demo-api /metrics，可能导致 nginx-gateway 出现 502。"
+
+      - alert: NginxHigh5xx
+        expr: rate(demo_api_http_5xx_total[1m]) > 0.1
+        for: 15s
+        labels:
+          severity: critical
+          service: nginx-gateway
+        annotations:
+          summary: "nginx-gateway 出现持续 5xx 错误"
+          description: "近 1 分钟 5xx 速率异常升高，请排查上游服务连通性与日志。"
+
+      - alert: DemoApiHighMemory
+        expr: demo_api_memory_bytes > 45000000
+        for: 20s
+        labels:
+          severity: warning
+          service: demo-api
+        annotations:
+          summary: "demo-api 内存占用逼近 64Mi 容器上限"
+          description: "容器存在 OOMKilled (ExitCode 137) 风险。"
