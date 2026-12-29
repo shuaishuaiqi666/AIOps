@@ -20,8 +20,15 @@ echo "=== [2/5] Setup Python venv & install dependencies ==="
 if [ ! -d ".venv" ]; then
   python3 -m venv .venv
 fi
-.venv/bin/pip install --upgrade pip -i https://mirrors.aliyun.com/pypi/simple/ -q
-.venv/bin/pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
+PYPI_URL="http://mirrors.cloud.aliyuncs.com/pypi/simple/"
+PYPI_HOST="mirrors.cloud.aliyuncs.com"
+if ! curl -fsS --connect-timeout 3 "${PYPI_URL}" >/dev/null 2>&1; then
+  PYPI_URL="https://mirrors.aliyun.com/pypi/simple/"
+  PYPI_HOST="mirrors.aliyun.com"
+fi
+echo "Using PyPI mirror: ${PYPI_URL}"
+.venv/bin/pip install --upgrade pip -i "${PYPI_URL}" --trusted-host "${PYPI_HOST}" -q
+.venv/bin/pip install -r requirements.txt -i "${PYPI_URL}" --trusted-host "${PYPI_HOST}"
 
 echo "=== [3/5] Configure .env and run Django migrations ==="
 if [ ! -f ".env" ]; then
@@ -46,7 +53,7 @@ After=network.target
 Type=simple
 WorkingDirectory=${APP_DIR}/backend
 EnvironmentFile=${APP_DIR}/.env
-ExecStart=${APP_DIR}/.venv/bin/gunicorn --workers 2 --threads 2 --timeout 60 --bind 0.0.0.0:${PORT} config.wsgi:application
+ExecStart=${APP_DIR}/.venv/bin/gunicorn --workers 1 --threads 4 --timeout 60 --bind 0.0.0.0:${PORT} config.wsgi:application
 Restart=always
 RestartSec=3
 
