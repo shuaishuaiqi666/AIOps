@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
           MCP 只读保护
         </span>
         <span class="px-2.5 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-300">
-          {{ health.llm_configured ? 'LLM 在线推理' : '确定性证据推理 (Demo)' }}
+          {{ health.llm_configured ? `LLM 在线推理 (${health.llm_model || 'glm-5.3-flash'})` : '确定性证据推理 (Demo)' }}
         </span>
         <span
           v-if="ontologyInfo"
@@ -348,6 +348,11 @@ onBeforeUnmount(() => {
               <ol class="list-decimal list-inside space-y-1 text-xs text-slate-300">
                 <li v-for="(s, i) in streamFinal.next_steps" :key="i">{{ s }}</li>
               </ol>
+            </div>
+
+            <div v-if="streamFinal.reasoning_summary" class="mb-3 p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+              <div class="text-[11px] text-indigo-300 mb-1">GLM 思考链摘要 (Thinking Mode):</div>
+              <p class="text-[11px] text-slate-400 leading-relaxed whitespace-pre-wrap">{{ streamFinal.reasoning_summary }}</p>
             </div>
 
             <div v-if="streamFinal.guardrail_notes?.length" class="pt-2 border-t border-slate-800 text-[11px] text-cyan-300">

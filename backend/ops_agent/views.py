@@ -144,11 +144,13 @@ def _persist_diagnosis(alert: AlertEvent, raw_log: str = "") -> DiagnosisRun:
 
 @api_view(["GET"])
 def health_check(request):
+    llm_on = bool(os.environ.get("LLM_API_KEY", "").strip())
     return Response(
         {
             "status": "ok",
             "service": "aiops-agent-backend",
-            "llm_configured": bool(os.environ.get("LLM_API_KEY", "").strip()),
+            "llm_configured": llm_on,
+            "llm_model": os.environ.get("LLM_MODEL", "glm-5.3-flash") if llm_on else "deterministic",
         }
     )
 

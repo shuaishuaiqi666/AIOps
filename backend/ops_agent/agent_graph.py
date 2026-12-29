@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from typing import Any, Generator, TypedDict
 
+import requests
 from langgraph.graph import END, StateGraph
 
 from mcp_server.sanitizer import sanitize_text, truncate_text
@@ -118,6 +120,21 @@ def _plan_mcp_calls(
     return [c for c in calls if c["tool"] in allowed_tools]
 
 
+def _extract_json_object(text: str) -> dict[str, Any]:
+    cleaned = (text or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(cleaned[start : end + 1])
+        raise
+
+
 def _synthesize_with_llm(
     alert: dict[str, Any],
     skill_name: str,
@@ -130,25 +147,21 @@ def _synthesize_with_llm(
         return None
 
     try:
-        from langchain_openai import ChatOpenAI
-
-        base_url = os.environ.get("LLM_BASE_URL", "https://api.deepseek.com/v1").strip()
-        model = os.environ.get("LLM_MODEL", "deepseek-chat").strip()
-
-        llm = ChatOpenAI(
-            api_key=api_key,
-            base_url=base_url,
-            model=model,
-            temperature=0.1,
-            timeout=25,
-        )
+        base_url = os.environ.get("LLM_BASE_URL", "https://open.bigmodel.cn/api/paas/v4").strip().rstrip("/")
+        model = os.environ.get("LLM_MODEL", "glm-5.3-flash").strip()
+        temperature = float(os.environ.get("LLM_TEMPERATURE", "1.0"))
+        timeout = int(os.environ.get("LLM_TIMEOUT", "50"))
 
         system_prompt = (
-            "你是资深 AIOps SRE 根因分析专家。严格依据已提供的结构化证据输出 JSON，禁止编造未出现的日志或指标。\n"
-            "如果证据不足以确定根因，必须将 status 设为 \"inconclusive\" 且 confidence 设为 \"low\"。\n"
-            "只返回纯 JSON 对象，字段必须包含：\n"
+            "你是资深 AIOps SRE 根因分析专家。严格依据已提供的结构化证据输出 JSON，禁止编造未出现的日志、退出码或指标。\n"
+            "规则：\n"
+            "1. 如果证据不足以确定根因，必须将 status 设为 \"inconclusive\" 且 confidence 设为 \"low\"。\n"
+            "2. evidence_refs 必须严格引用输入 evidence 中真实存在的 id（如 [\"E1\",\"E2\"]）。\n"
+            "3. 如果建议高危写操作（如 restart_service），必须写入 proposed_action 且设置 requires_approval=true, risk_level=\"high_risk\"；"
+            "如果是配置/环境变量缺失类故障，proposed_action 应为 null（禁止盲目重启）。\n"
+            "4. 只返回纯 JSON 对象，字段必须包含：\n"
             "status ('diagnosed'|'inconclusive'), confidence ('high'|'medium'|'low'), "
-            "summary, root_cause, evidence_refs (如 ['E1','E2']), next_steps (字符串数组), "
+            "summary, root_cause, evidence_refs (字符串数组), next_steps (字符串数组), "
             "proposed_action (对象或 null: {tool, args, risk_level, requires_approval, reason})。"
         )
         user_payload = {
@@ -158,24 +171,39 @@ def _synthesize_with_llm(
             "similar_historical_incidents": similar_incidents,
         }
         user_text = json.dumps(user_payload, ensure_ascii=False)
-        resp = llm.invoke(
-            [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_text},
-            ]
+
+        resp = requests.post(
+            f"{base_url}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_text},
+                ],
+                "temperature": temperature,
+                "max_tokens": 2048,
+            },
+            timeout=timeout,
         )
-        content = str(resp.content).strip()
-        if content.startswith("```"):
-            content = content.split("```", 2)[1]
-            if content.startswith("json"):
-                content = content[4:]
-            content = content.strip()
-        parsed = json.loads(content)
-        usage_meta = getattr(resp, "response_metadata", {}).get("token_usage", {}) or {}
+        resp.raise_for_status()
+        data = resp.json()
+        msg = data["choices"][0]["message"]
+        content = str(msg.get("content") or "").strip()
+        reasoning = str(msg.get("reasoning_content") or "").strip()
+        parsed = _extract_json_object(content)
+        if reasoning:
+            parsed["reasoning_summary"] = truncate_text(reasoning, 600)
+
+        usage_raw = data.get("usage") or {}
         usage = {
-            "input_tokens": int(usage_meta.get("prompt_tokens", _estimate_tokens(system_prompt + user_text))),
-            "output_tokens": int(usage_meta.get("completion_tokens", _estimate_tokens(content))),
-            "mode": "llm",
+            "input_tokens": int(usage_raw.get("prompt_tokens", _estimate_tokens(system_prompt + user_text))),
+            "output_tokens": int(usage_raw.get("completion_tokens", _estimate_tokens(content))),
+            "reasoning_tokens": int((usage_raw.get("completion_tokens_details") or {}).get("reasoning_tokens", 0)),
+            "mode": f"llm:{model}",
         }
         return parsed, usage
     except Exception:
